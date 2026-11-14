@@ -23,3 +23,5 @@ Desde Windows ejecuta `Conectar-Server.bat` y abre http://127.0.0.1:8766. SSH de
 Credenciales: `.env` fuera de Git, montado de solo lectura. Alias: `data/client_aliases.json` en almacenamiento persistente del servidor, montado como `/app/data`. No se incluyen en la imagen ni en Git. Respaldar esta carpeta antes de migrar o eliminar el despliegue. Las actualizaciones no deben sobrescribir `.env` ni `data/`.
 
 Repositorio remoto Git privado al acceso SSH del usuario server: `/home/server/repos/router-panel.git`. El panel no está publicado en Internet ni expuesto a toda la LAN.
+
+Server usa temporalmente docker compose -f compose.yaml -f compose.server.yaml up -d --build con Dockerfile.offline, una imagen Python 3.12 ya disponible (baby_shower-web:latest) y wheels locales. Motivo: fallo de DNS de Server al acceder a registros externos. No se modificó su DNS ni servicios existentes.

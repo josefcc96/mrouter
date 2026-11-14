@@ -1,0 +1,11 @@
+FROM baby_shower-web:latest
+USER root
+WORKDIR /app
+COPY requirements.txt /tmp/panel-requirements.txt
+COPY .deploy-wheels-312 /tmp/panel-wheels
+RUN python -m venv /opt/router-panel && /opt/router-panel/bin/pip install --no-index --find-links=/tmp/panel-wheels -r /tmp/panel-requirements.txt
+COPY app.py wifi_editor.py ./
+COPY static ./static
+ENV PYTHONUNBUFFERED=1
+ENTRYPOINT []
+CMD ["/opt/router-panel/bin/gunicorn", "--bind", "0.0.0.0:8765", "--workers", "1", "--threads", "4", "--timeout", "120", "app:app"]

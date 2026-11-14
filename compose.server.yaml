@@ -1,0 +1,5 @@
+services:
+  router-panel:
+    build:
+      context: .
+      dockerfile: Dockerfile.offline

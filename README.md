@@ -25,3 +25,7 @@ Credenciales: `.env` fuera de Git, montado de solo lectura. Alias: `data/client_
 Repositorio remoto Git privado al acceso SSH del usuario server: `/home/server/repos/router-panel.git`. El panel no está publicado en Internet ni expuesto a toda la LAN.
 
 Server usa temporalmente docker compose -f compose.yaml -f compose.server.yaml up -d --build con Dockerfile.offline, una imagen Python 3.12 ya disponible (baby_shower-web:latest) y wheels locales. Motivo: fallo de DNS de Server al acceder a registros externos. No se modificó su DNS ni servicios existentes.
+
+## Subdominio NPM
+
+https://router.josec.ddns.net apunta a 127.0.0.1:8765 (NPM proxy host 33), HTTPS obligatorio, certificado Let's Encrypt 39 y lista de acceso NPM `admins` (Basic Auth). La aplicación autoriza exclusivamente este Host y Origin HTTPS además de los accesos por túnel local. No retirar la autenticación de NPM: el backend no tiene un login de usuario propio. El puerto del contenedor sigue ligado a loopback. Los alias siguen en el volumen persistente del servidor.

@@ -23,7 +23,9 @@ def install(app,backend):
   try:
    with backend.lock:
     if backend.session is None:return Response('Conecta al router desde el panel antes de abrir la interfaz avanzada.',status=401,content_type='text/plain; charset=utf-8')
-    base,_=backend.settings();url=base+'/'+path+('?' + request.query_string.decode('ascii') if request.query_string else '')
+    base,_=backend.settings();query=request.query_string.decode('ascii')
+    query=query.replace('/router-native/html/','../html/').replace('%2Frouter-native%2Fhtml%2F','../html/')
+    url=base+'/'+path+('?' + query if query else '')
     headers={'Referer':base+'/cgi-bin/indexmain.cgi'}
     if request.headers.get('Content-Type'):headers['Content-Type']=request.headers['Content-Type']
     upstream=backend.session.request(request.method,url,headers=headers,data=request.get_data() if request.method=='POST' else None,timeout=35,allow_redirects=False)
@@ -31,7 +33,7 @@ def install(app,backend):
     location=upstream.headers.get('Location')
     if location:
      target=urlsplit(urljoin(url,location))
-     if target.scheme!='https' or target.netloc!=urlsplit(base).netloc:return 'RedirecciÃƒÂ³n externa bloqueada',502
+     if target.scheme!='https' or target.netloc!=urlsplit(base).netloc:return 'RedirecciÃƒÆ’Ã‚Â³n externa bloqueada',502
      local=PREFIX+target.path.lstrip('/')+('?' + target.query if target.query else '')
      return Response('',status=upstream.status_code,headers={'Location':local})
     data=upstream.content

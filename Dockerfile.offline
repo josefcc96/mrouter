@@ -4,7 +4,7 @@ WORKDIR /app
 COPY requirements.txt /tmp/panel-requirements.txt
 COPY .deploy-wheels-312 /tmp/panel-wheels
 RUN python -m venv /opt/router-panel && /opt/router-panel/bin/pip install --no-index --find-links=/tmp/panel-wheels -r /tmp/panel-requirements.txt
-COPY app.py wifi_editor.py ./
+COPY app.py wifi_editor.py native_router.py ./
 COPY static ./static
 ENV PYTHONUNBUFFERED=1
 ENTRYPOINT []

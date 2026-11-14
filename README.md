@@ -29,3 +29,7 @@ Server usa temporalmente docker compose -f compose.yaml -f compose.server.yaml u
 ## Subdominio NPM
 
 https://router.josec.ddns.net apunta a 127.0.0.1:8765 (NPM proxy host 33), HTTPS obligatorio, certificado Let's Encrypt 39 y lista de acceso NPM `admins` (Basic Auth). La aplicación autoriza exclusivamente este Host y Origin HTTPS además de los accesos por túnel local. No retirar la autenticación de NPM: el backend no tiene un login de usuario propio. El puerto del contenedor sigue ligado a loopback. Los alias siguen en el volumen persistente del servidor.
+
+## Interfaz original integrada
+
+El apartado Interfaz original abre un iframe del configurador avanzado mediante `/router-native/`, un puente al único origen fijo del router. Reutiliza la sesión del backend; no transmite las credenciales Basic de NPM al router. Reescribe referencias de recursos, aplica los desbloqueos menuType/display_mask en indexmain y permite los formularios originales. Los botones Apply de esta vista guardan directamente; no existe confirmación adicional del panel para los controles nativos. Solo el puente admite CSP inline/eval heredada y frame-ancestors self; el panel conserva su CSP estricta. Las cargas de archivos se limitan a 32 MiB. Redes y formularios nativos pueden desconectar la sesión. Lecturas y navegación probadas sin Apply; no se realizaron escrituras reales durante el desarrollo.

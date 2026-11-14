@@ -9,3 +9,5 @@
 .form-grid select{padding:10px;border:1px solid #d8e0ec;border-radius:8px;background:white;color:#42546d}#ports-message{font-size:13px;color:#71839b}
 
 a.nav{text-decoration:none;display:block}#clients-message{font-size:13px;color:#71839b}#clientes .card>p{font-size:13px;color:#71839b}
+
+#native-frame{display:block;width:100%;height:850px;border:1px solid #d8e1ed;border-radius:10px;background:white}#avanzado .card>p{font-size:13px;color:#71839b}

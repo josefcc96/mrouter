@@ -55,6 +55,9 @@ def protect():
 def headers(r):
     r.headers['Cache-Control']='no-store'; r.headers['X-Content-Type-Options']='nosniff'
     r.headers['Content-Security-Policy']="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+    if request.path.startswith('/router-native/'):
+        r.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; form-action 'self'; object-src 'none'"
+        r.headers['X-Frame-Options']='SAMEORIGIN'
     return r
 
 class Tables(HTMLParser):
@@ -434,6 +437,8 @@ def lan():
 
 import sys
 import wifi_editor
+import native_router
+native_router.install(app, sys.modules[__name__])
 wifi_snapshot = wifi_editor.install(app, sys.modules[__name__])
 
 if __name__ == '__main__': app.run(host='127.0.0.1',port=8765,debug=False)

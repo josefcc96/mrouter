@@ -47,9 +47,9 @@ class Inputs(HTMLParser):
 
 @app.before_request
 def protect():
-    if request.host not in ('127.0.0.1:8765','localhost:8765','127.0.0.1:8766','localhost:8766'): return 'Host no permitido', 403
+    if request.host not in ('127.0.0.1:8765','localhost:8765','127.0.0.1:8766','localhost:8766','router.josec.ddns.net'): return 'Host no permitido', 403
     if request.headers.get('Sec-Fetch-Site') not in (None,'same-origin','none'): return 'Origen no permitido',403
-    if request.method == 'POST' and request.headers.get('Origin') not in ('http://127.0.0.1:8765','http://localhost:8765','http://127.0.0.1:8766','http://localhost:8766'): return 'Origen no permitido',403
+    if request.method == 'POST' and request.headers.get('Origin') not in ('http://127.0.0.1:8765','http://localhost:8765','http://127.0.0.1:8766','http://localhost:8766','https://router.josec.ddns.net'): return 'Origen no permitido',403
 
 @app.after_request
 def headers(r):

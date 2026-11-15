@@ -377,6 +377,21 @@ def wifi_aps():
 def index(page=None): return send_from_directory(ROOT / 'static','index.html')
 @app.get('/<any(app.js,style.css):name>')
 def asset(name): return send_from_directory(ROOT / 'static',name)
+@app.post('/api/session')
+def ensure_session():
+    try:
+        with lock:
+            base,_=settings()
+            valid=False
+            if session is not None:
+                page=session.get(base+'/cgi-bin/lanSetup.cgi',headers={'Referer':base+'/cgi-bin/indexmain.cgi'},timeout=10)
+                page.raise_for_status()
+                valid='uiViewIPAddr' in page.text
+            if not valid:login()
+        return jsonify(ok=True)
+    except (requests.RequestException,RuntimeError,ValueError,OSError):
+        return jsonify(error='No se pudo conectar con el router. Comprueba la conexión y las credenciales antes de reintentar.'),502
+
 @app.post('/api/connect')
 def connect():
     try:

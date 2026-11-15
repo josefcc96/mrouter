@@ -37,3 +37,5 @@ El apartado Interfaz original abre un iframe del configurador avanzado mediante 
 ## Navegación por módulos
 
 Cada módulo tiene ruta propia: /, /clientes, /lan, /dhcp, /wan, /puertos, /upnp, /activacion, /wifi y /avanzado. El sidebar permite navegación, marca la página activa y soporta atrás/adelante y acceso directo. Solo se presenta el módulo elegido. NAT general fue retirado tanto de la interfaz como de la API. Al salir del módulo avanzado se cierra el iframe para evitar actualizaciones de fondo.
+
+Al entrar a cualquier módulo se valida la sesión contra el router, se reconecta si falta o expiró, y se realiza una consulta nueva del módulo. También se aplica al abrir una URL directa, recargar o usar atrás/adelante. La interfaz original se abre automáticamente al entrar a su página. No se reenvían escrituras ni se aplican cambios durante estas actualizaciones.

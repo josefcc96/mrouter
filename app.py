@@ -395,6 +395,8 @@ def native_module_page(module):return send_from_directory(ROOT / 'static','index
 @app.get('/<any(lan,clientes,dhcp,wan,puertos,upnp,activacion,wifi,avanzado):page>')
 @app.get('/')
 def index(page=None): return send_from_directory(ROOT / 'static','index.html')
+@app.get('/logo-mi-router.png')
+def brand_logo():return send_from_directory(ROOT / 'static','logo-mi-router-v1.png')
 @app.get('/<any(app.js,style.css):name>')
 def asset(name): return send_from_directory(ROOT / 'static',name)
 @app.post('/api/session')

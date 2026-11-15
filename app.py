@@ -372,6 +372,26 @@ def wifi_aps():
             return jsonify(bandas=result,errores=errors,timestamp=int(time.time()))
     except (ValueError,OSError) as e:return jsonify(error=str(e)),502
 
+@app.get('/api/modules')
+def router_modules():
+    try:
+        with lock:
+            if session is None:return jsonify(error='Conecta al router primero.'),401
+            base,_=settings();r=session.get(base+'/cgi-bin/menuJson.cgi',headers={'Referer':base+'/cgi-bin/indexmain.cgi'},timeout=10);r.raise_for_status();menu=r.json()
+            result=[]
+            group_names={'network':'Red avanzada','security':'Seguridad','voip':'Telefonía VoIP','systemMonitoring':'Monitorización','maintenance':'Mantenimiento'}
+            labels={'broadband':'WAN avanzada','wireless':'Wi-Fi 2,4 GHz avanzado','wireless5G':'Wi-Fi 5 GHz avanzado','wirelessEasyMesh':'EasyMesh','wirelessScheduling':'Programación Wi-Fi','homeNetworking':'LAN avanzada','routing':'Enrutamiento','qos':'Calidad de servicio (QoS)','nat':'NAT avanzado','IP Tunnel':'Túneles IP','Dynamic DNS':'DNS dinámico','filter':'Filtros','firewall':'Firewall','certificates':'Certificados','sip':'SIP','phone':'Teléfono','callrule':'Reglas de llamadas','log':'Registros','trafficStatus':'Tráfico de red','VoIPStatus':'Estado VoIP','userAccount':'Cuentas de usuario','system':'Sistema','time':'Fecha y hora','logSetting':'Configuración de registros','firewareUpgrade':'Firmware','backupRestore':'Copias y restauración','reboot':'Reinicio','remotemgmt':'Gestión remota','disagnostic':'Diagnóstico','GPONPassword':'Credenciales GPON'}
+            for group,item in menu.items():
+                if not isinstance(item,dict):continue
+                for key,child in item.get('submenu',{}).items():
+                    slug=re.sub(r'[^a-z0-9]+','-',(group+'-'+key).lower()).strip('-')
+                    result.append({'ruta':'/modulos/'+slug,'titulo':labels.get(key,child.get('title',key)),'grupo':group_names.get(group,item.get('title',group)),'menu':group+'-'+key,'tab':1 if key=='nat' else 0})
+            return jsonify(modulos=result)
+    except (requests.RequestException,ValueError,OSError):return jsonify(error='No se pudo leer el catálogo de módulos del router.'),502
+
+@app.get('/modulos/<path:module>')
+def native_module_page(module):return send_from_directory(ROOT / 'static','index.html')
+
 @app.get('/<any(lan,clientes,dhcp,wan,puertos,upnp,activacion,wifi,avanzado):page>')
 @app.get('/')
 def index(page=None): return send_from_directory(ROOT / 'static','index.html')

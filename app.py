@@ -106,45 +106,6 @@ def get_table(name):
             return jsonify(title=title,rows=parser.tables[0])
     except (requests.RequestException,ValueError,OSError) as e: return jsonify(error=str(e)),502
 
-class NatSettings(HTMLParser):
-    def __init__(self): super().__init__(); self.values={}
-    def handle_starttag(self,tag,attrs):
-        if tag.lower()=='input':
-            a=dict(attrs); name=a.get('name')
-            if name in ('FullNat','natLoopback'): self.values[name]='checked' in a
-            elif name in ('natActiveFlag','natPvcFlag'): self.values[name]=a.get('value','')
-
-def read_nat(base):
-    r=session.get(base+'/cgi-bin/NAT_General.cgi',headers={'Referer':base+'/cgi-bin/indexmain.cgi'},timeout=10);r.raise_for_status()
-    parser=NatSettings();parser.feed(r.text)
-    if set(parser.values) != {'FullNat','natLoopback','natActiveFlag','natPvcFlag'}: raise RuntimeError('No se pudo leer la configuración NAT o la sesión expiró.')
-    return parser.values
-
-@app.get('/api/nat-general')
-def nat_general():
-    try:
-        with lock:
-            if session is None: return jsonify(error='Conéctate primero.'),401
-            base,_=settings(); v=read_nat(base)
-            return jsonify(full_nat=v['FullNat'],loopback=v['natLoopback'])
-    except (requests.RequestException,ValueError,OSError,RuntimeError) as e: return jsonify(error=str(e)),502
-
-@app.post('/api/nat-general')
-def save_nat_general():
-    try:
-        body=request.get_json(silent=True)
-        if not isinstance(body,dict) or set(body)!={'full_nat','loopback','original'} or type(body['full_nat']) is not bool or type(body['loopback']) is not bool or not isinstance(body['original'],dict) or set(body['original'])!={'full_nat','loopback'} or any(type(x) is not bool for x in body['original'].values()): return jsonify(error='Datos no válidos.'),400
-        with lock:
-            if session is None: return jsonify(error='Conéctate primero.'),401
-            base,_=settings(); current=read_nat(base)
-            if body['original'] != {'full_nat':current['FullNat'],'loopback':current['natLoopback']}: return jsonify(error='La configuración cambió desde la última lectura. Actualiza antes de guardar.'),409
-            data={'ApplyFlag':'1','natPvcFlag':current['natPvcFlag'],'natActiveFlag':current['natActiveFlag'],'FullNat':'on' if body['full_nat'] else 'off','natLoopback':'on' if body['loopback'] else 'off'}
-            r=session.post(base+'/cgi-bin/NAT_General.cgi',data=data,headers={'Referer':base+'/cgi-bin/indexmain.cgi'},timeout=10);r.raise_for_status()
-            after=read_nat(base)
-            if (after['FullNat'],after['natLoopback']) != (body['full_nat'],body['loopback']): return jsonify(error='El router no confirmó los valores solicitados. Revisa su configuración antes de reintentar.'),502
-            return jsonify(ok=True,full_nat=after['FullNat'],loopback=after['natLoopback'])
-    except (requests.RequestException,ValueError,OSError,RuntimeError) as e: return jsonify(error='No se pudo confirmar el resultado: '+str(e)),502
-
 class RouterInputs(HTMLParser):
     def __init__(self): super().__init__(); self.fields={}
     def handle_starttag(self,tag,attrs):
@@ -411,8 +372,9 @@ def wifi_aps():
             return jsonify(bandas=result,errores=errors,timestamp=int(time.time()))
     except (ValueError,OSError) as e:return jsonify(error=str(e)),502
 
+@app.get('/<any(lan,clientes,dhcp,wan,puertos,upnp,activacion,wifi,avanzado):page>')
 @app.get('/')
-def index(): return send_from_directory(ROOT / 'static','index.html')
+def index(page=None): return send_from_directory(ROOT / 'static','index.html')
 @app.get('/<any(app.js,style.css):name>')
 def asset(name): return send_from_directory(ROOT / 'static',name)
 @app.post('/api/connect')

@@ -33,3 +33,7 @@ https://router.josec.ddns.net apunta a 127.0.0.1:8765 (NPM proxy host 33), HTTPS
 ## Interfaz original integrada
 
 El apartado Interfaz original abre un iframe del configurador avanzado mediante `/router-native/`, un puente al único origen fijo del router. Reutiliza la sesión del backend; no transmite las credenciales Basic de NPM al router. Reescribe referencias de recursos, aplica los desbloqueos menuType/display_mask en indexmain y permite los formularios originales. Los botones Apply de esta vista guardan directamente; no existe confirmación adicional del panel para los controles nativos. Solo el puente admite CSP inline/eval heredada y frame-ancestors self; el panel conserva su CSP estricta. Las cargas de archivos se limitan a 32 MiB. Redes y formularios nativos pueden desconectar la sesión. Lecturas y navegación probadas sin Apply; no se realizaron escrituras reales durante el desarrollo.
+
+## Navegación por módulos
+
+Cada módulo tiene ruta propia: /, /clientes, /lan, /dhcp, /wan, /puertos, /upnp, /activacion, /wifi y /avanzado. El sidebar permite navegación, marca la página activa y soporta atrás/adelante y acceso directo. Solo se presenta el módulo elegido. NAT general fue retirado tanto de la interfaz como de la API. Al salir del módulo avanzado se cierra el iframe para evitar actualizaciones de fondo.

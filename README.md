@@ -1,45 +1,70 @@
-# Panel local del router
+# mrouter · Mi Router
 
-Panel inicial de consulta LAN para MitraStar GPT-2841GX2X2v10. No modifica configuraciones.
+Panel de administración para el **MitraStar GPT-2841GX2X2v10**, con backend Flask y frontend HTML/JavaScript. Permite consultar clientes, guardar alias por MAC, gestionar reservas DHCP y puertos, editar determinados AP Wi-Fi e integrar los módulos originales del fabricante.
 
-Requisitos: Python 3, Flask y requests (`pip install flask requests`). Ajusta `.env` con ROUTER_URL y ROUTER_PASSWORD. No compartas ese archivo.
+## Guía para agentes de IA
 
-Ejecuta `python app.py` y abre http://127.0.0.1:8765. Pulsa Conectar. El servidor solo escucha en este equipo. El router usa un certificado no verificado; la excepción TLS se limita a la conexión del backend hacia la dirección fija 192.168.1.1:8000. Iniciar sesión puede cerrar otra sesión activa del router. Cierra el servidor con Ctrl+C.
+**[Configuración y conexión al router paso a paso](docs/AI_SETUP.md)**: requisitos, `.env`, compatibilidad del firmware, desarrollo local, Docker, autenticación, HTTPS/NPM, iframe, persistencia de alias, pruebas seguras y diagnóstico. Lee también [AGENTS.md](AGENTS.md).
 
-Los valores ausentes se muestran como No disponible. No se han implementado edición, otras páginas ni acceso remoto.
+## Inicio rápido
 
-Secciones consultables: resumen LAN, conexiones WAN, reservas DHCP, redirecciones de puertos, activación de puertos y mapeos UPnP. No hay edición ni paridad completa con la interfaz original.
+1. Clona [josefcc96/mrouter](https://github.com/josefcc96/mrouter).
+2. Solo si no existe `.env`, copia `.env.example` e introduce localmente la contraseña del router. No compartas ese archivo.
+3. Crea un entorno Python e instala `requirements.txt`.
+4. Ejecuta `python app.py` y abre `http://127.0.0.1:8765/`.
 
-Edición parcial: NAT general (Full Feature y loopback). La lectura se probó con el router real; el guardado únicamente con simulación, sin cambiar el router. El resto sigue en solo lectura o pendiente. Reinicia el servidor para cargar los últimos cambios.
+El destino actual está restringido en código a `https://192.168.1.1:8000`. Cambiar de router exige verificar y adaptar su autenticación y formularios; no basta con editar `.env`.
 
-Wi-Fi: editor para AP principal y dos AP adicionales de cada banda (WPA2-PSK/AES). Permite SSID, activar/desactivar AP, ocultar SSID, contraseña opcional y aislamiento en AP adicionales. Conserva radio/canal y parámetros del formulario. No permite editar backhaul/mesh ni cambiar modo de seguridad/canales. Clave actual solo en memoria del backend, nunca en respuestas GET. Control de versión HMAC y confirmación antes de guardar. Lecturas reales y POST simulados probados para los seis AP; no se han probado guardados Wi-Fi reales. Guardar puede desconectar clientes o afectar ambas bandas con SSID unificado.
+## Funciones y límites
 
-## Despliegue en Server
+- Páginas independientes de clientes, LAN, DHCP, WAN, puertos, UPnP, activación de puertos y Wi-Fi.
+- Consulta y validación de sesión al entrar en cada módulo.
+- Clientes: combinación por IP y MAC coincidentes, filtro y alias persistentes.
+- Reservas DHCP y puertos: controles de creación, edición y eliminación, validación y verificación del resultado.
+- Wi-Fi personalizado: SSID, activación, visibilidad, contraseña y aislamiento en AP adicionales, para las redes actuales WPA2-PSK/AES. No incluye cambio de canal, otros modos de seguridad ni backhaul/mesh.
+- Catálogo dinámico de módulos avanzados: usa las interfaces originales integradas, no formularios personalizados recreados para cada módulo. La cantidad depende del firmware.
+- NAT general fue retirado del panel personalizado.
 
-`docker compose up -d --build`. Una sola instancia Gunicorn (sesión del router compartida) con cuatro hilos. El contenedor escucha únicamente en 127.0.0.1:8765 del servidor.
+**Los botones Apply originales guardan directamente en el router.** Las pruebas de desarrollo incluyeron lectura y guardados simulados; no equivalen a haber probado cada acción real del firmware.
 
-Desde Windows ejecuta `Conectar-Server.bat` y abre http://127.0.0.1:8766. SSH debe estar configurado con el host `server`.
+## Despliegue y seguridad
 
-Credenciales: `.env` fuera de Git, montado de solo lectura. Alias: `data/client_aliases.json` en almacenamiento persistente del servidor, montado como `/app/data`. No se incluyen en la imagen ni en Git. Respaldar esta carpeta antes de migrar o eliminar el despliegue. Las actualizaciones no deben sobrescribir `.env` ni `data/`.
+```bash
+mkdir -p data
+docker compose up -d --build
+```
 
-Repositorio remoto Git privado al acceso SSH del usuario server: `/home/server/repos/router-panel.git`. El panel no está publicado en Internet ni expuesto a toda la LAN.
+Revisa antes los permisos: `compose.yaml` usa UID/GID `1000:1000`. Mantén un solo worker Gunicorn y el puerto ligado a `127.0.0.1:8765`. `.env` se monta como solo lectura y `data/` como almacenamiento persistente. El backend no tiene login de usuario propio: no lo expongas sin autenticación de un proxy HTTPS.
 
-Server usa temporalmente docker compose -f compose.yaml -f compose.server.yaml up -d --build con Dockerfile.offline, una imagen Python 3.12 ya disponible (baby_shower-web:latest) y wheels locales. Motivo: fallo de DNS de Server al acceder a registros externos. No se modificó su DNS ni servicios existentes.
+La conexión del backend al router usa una excepción de verificación TLS para su certificado local. No se aplica al dominio público del panel.
 
-## Subdominio NPM
+### Instalación existente en Server
 
-https://router.josec.ddns.net apunta a 127.0.0.1:8765 (NPM proxy host 33), HTTPS obligatorio, certificado Let's Encrypt 39 y lista de acceso NPM `admins` (Basic Auth). La aplicación autoriza exclusivamente este Host y Origin HTTPS además de los accesos por túnel local. No retirar la autenticación de NPM: el backend no tiene un login de usuario propio. El puerto del contenedor sigue ligado a loopback. Los alias siguen en el volumen persistente del servidor.
+- Código: `/home/server/projects/router-panel`.
+- Alias: `/home/server/projects/router-panel/data/client_aliases.json`.
+- `.env` y `data/` están fuera de Git y de la imagen Docker.
+- Dominio configurado: `https://router.josec.ddns.net`, protegido por la lista **admins** de NPM. Sus credenciales no son las del router.
+- Repositorio Git adicional en Server: `/home/server/repos/router-panel.git`.
+- La instalación usa `compose.server.yaml` y `Dockerfile.offline`, con una imagen y wheels locales específicos de ese servidor. Consulta la guía antes de reconstruirla.
+- Alternativa privada: ejecuta `Conectar-Server.bat` para crear el túnel SSH y abre `http://127.0.0.1:8766/`.
 
-## Interfaz original integrada
+Comprueba siempre el estado actual del servidor; estas rutas describen el despliegue configurado, no garantizan su disponibilidad futura. No sobrescribas los alias al actualizar.
 
-El apartado Interfaz original abre un iframe del configurador avanzado mediante `/router-native/`, un puente al único origen fijo del router. Reutiliza la sesión del backend; no transmite las credenciales Basic de NPM al router. Reescribe referencias de recursos, aplica los desbloqueos menuType/display_mask en indexmain y permite los formularios originales. Los botones Apply de esta vista guardan directamente; no existe confirmación adicional del panel para los controles nativos. Solo el puente admite CSP inline/eval heredada y frame-ancestors self; el panel conserva su CSP estricta. Las cargas de archivos se limitan a 32 MiB. Redes y formularios nativos pueden desconectar la sesión. Lecturas y navegación probadas sin Apply; no se realizaron escrituras reales durante el desarrollo.
+## Archivos principales
 
-## Navegación por módulos
+- `app.py`: autenticación, sesión, APIs, validaciones y rutas.
+- `wifi_editor.py`: adaptadores de los formularios Wi-Fi soportados.
+- `native_router.py`: puente al configurador original y desbloqueo de menús en la vista integrada.
+- `static/`: interfaz, sidebar, páginas y logo.
+- `compose.yaml`, `Dockerfile`: despliegue estándar.
+- `docs/AI_SETUP.md`: guía de instalación y operación para agentes.
+- `docs/logo-prompt.md`: prompt del logo generado.
 
-Cada módulo tiene ruta propia: /, /clientes, /lan, /dhcp, /wan, /puertos, /upnp, /activacion, /wifi y /avanzado. El sidebar permite navegación, marca la página activa y soporta atrás/adelante y acceso directo. Solo se presenta el módulo elegido. NAT general fue retirado tanto de la interfaz como de la API. Al salir del módulo avanzado se cierra el iframe para evitar actualizaciones de fondo.
+## Comprobaciones básicas
 
-Al entrar a cualquier módulo se valida la sesión contra el router, se reconecta si falta o expiró, y se realiza una consulta nueva del módulo. También se aplica al abrir una URL directa, recargar o usar atrás/adelante. La interfaz original se abre automáticamente al entrar a su página. No se reenvían escrituras ni se aplican cambios durante estas actualizaciones.
+```bash
+python -m py_compile app.py wifi_editor.py native_router.py
+node --check static/app.js
+```
 
-## Catálogo completo del router
-
-El sidebar consulta `/api/modules` desde `menuJson.cgi` y añade los 30 módulos nativos agrupados por red, seguridad, VoIP, monitorización y mantenimiento. Cada uno tiene ruta `/modulos/<identificador>` propia y abre directamente su menú y pestañas en el iframe original protegido, con controles de lectura y escritura del fabricante. No se han recreado todas estas pantallas como formularios personalizados; se integran las originales. NAT avanzado inicia en mapeo de direcciones; no hay módulo personalizado NAT general. Se valida la sesión y se consulta el catálogo al entrar. Reinicio, firmware, restauración, credenciales y seguridad son operaciones reales: no se aplicaron para probar las páginas.
+La guía incluye pruebas de autenticación y lectura. Nunca uses cambios reales de red para comprobar una instalación sin autorización específica.
